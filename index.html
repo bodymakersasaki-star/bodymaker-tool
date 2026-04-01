@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BODYMAKER OEM グローブ提案資料 自動生成</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+JP:wght@300;400;700&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --black: #0a0a0a; --red: #d4001a; --gold: #c8a94f;
+    --white: #f5f5f0; --grey: #1a1a1a; --mid: #2a2a2a; --light: #888;
+  }
+  body { background: var(--black); color: var(--white); font-family: 'Noto Sans JP', sans-serif; min-height: 100vh; overflow-x: hidden; }
+  header { padding: 22px 40px 18px; border-bottom: 1px solid #222; display: flex; align-items: center; gap: 16px; }
+  .logo-mark { font-family: 'Bebas Neue', sans-serif; font-size: 13px; letter-spacing: 4px; color: var(--gold); border: 1px solid var(--gold); padding: 4px 10px; }
+  header h1 { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 3px; color: var(--white); font-weight: 400; }
+  header span { margin-left: auto; font-size: 11px; color: var(--light); letter-spacing: 2px; }
+  .container { display: grid; grid-template-columns: 380px 1fr; min-height: calc(100vh - 69px); }
+  .panel { background: var(--grey); padding: 24px; border-right: 1px solid #222; display: flex; flex-direction: column; gap: 22px; overflow-y: auto; max-height: calc(100vh - 69px); }
+  .section-label { font-family: 'Bebas Neue', sans-serif; font-size: 11px; letter-spacing: 4px; color: var(--gold); margin-bottom: 10px; }
+  .field-group { display: flex; flex-direction: column; gap: 6px; }
+  .field-group label { font-size: 11px; color: var(--light); }
+  .field-group input[type="text"] { background: var(--mid); border: 1px solid #333; border-radius: 4px; color: var(--white); font-family: 'Noto Sans JP', sans-serif; font-size: 14px; padding: 10px 14px; outline: none; transition: border-color 0.2s; }
+  .field-group input[type="text"]:focus { border-color: var(--gold); }
+  .field-group input[type="text"]::placeholder { color: #444; }
+  .drop-zone { border: 1px dashed #333; border-radius: 6px; padding: 18px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; min-height: 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+  .drop-zone:hover, .drop-zone.drag-over { border-color: var(--gold); background: rgba(200,169,79,0.04); }
+  .drop-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .drop-icon { font-size: 22px; opacity: 0.4; }
+  .drop-text { font-size: 12px; color: var(--light); }
+  .drop-sub { font-size: 10px; color: #444; }
+  .preview-thumb { width: 100%; max-height: 70px; object-fit: contain; border-radius: 4px; }
+  .glove-uploads { display: flex; flex-direction: column; gap: 8px; }
+  .glove-upload-row { display: flex; align-items: center; gap: 10px; }
+  .glove-color-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+  .glove-label { font-size: 12px; color: var(--light); width: 40px; }
+  .glove-drop { flex: 1; border: 1px dashed #333; border-radius: 4px; padding: 8px 12px; cursor: pointer; position: relative; font-size: 11px; color: #444; display: flex; align-items: center; gap: 6px; transition: border-color 0.2s; min-height: 38px; }
+  .glove-drop:hover { border-color: var(--gold); color: var(--light); }
+  .glove-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .glove-drop.loaded { border-color: #444; color: var(--white); }
+  .glove-drop .loaded-thumb { width: 22px; height: 28px; object-fit: contain; }
+  .slider-block { margin-bottom: 14px; }
+  .slider-wrap input[type=range] { width: 100%; appearance: none; height: 3px; background: #333; border-radius: 2px; outline: none; cursor: pointer; }
+  .slider-wrap input[type=range]::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; background: var(--gold); border-radius: 50%; }
+  .slider-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--light); margin-bottom: 6px; }
+  .btn-generate { background: var(--red); color: white; border: none; padding: 15px; font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 4px; cursor: pointer; border-radius: 4px; transition: background 0.2s; width: 100%; }
+  .btn-generate:hover { background: #b0001a; }
+  .btn-generate:disabled { background: #333; color: #555; cursor: not-allowed; }
+  .btn-generate.generating .idle { display: none; }
+  .btn-generate .loading { display: none; }
+  .btn-generate.generating .loading { display: inline; }
+  .preview-area { padding: 28px; display: flex; flex-direction: column; gap: 20px; background: #111; }
+  .preview-header { display: flex; align-items: center; justify-content: space-between; }
+  .preview-title { font-family: 'Bebas Neue', sans-serif; font-size: 13px; letter-spacing: 4px; color: var(--light); }
+  .preview-note { font-size: 11px; color: #444; }
+  .slide-canvas-wrap { width: 100%; aspect-ratio: 16/9; background: white; border-radius: 4px; box-shadow: 0 8px 40px rgba(0,0,0,0.6); overflow: hidden; }
+  #previewCanvas { width: 100%; height: 100%; display: block; }
+  .log-area { background: var(--grey); border: 1px solid #222; border-radius: 4px; padding: 14px; font-size: 11px; color: var(--light); font-family: 'Courier New', monospace; min-height: 70px; max-height: 100px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+  .log-entry { display: flex; gap: 8px; }
+  .log-time { color: #444; flex-shrink: 0; }
+  .log-ok { color: #4a9; }
+  .log-err { color: #d44; }
+  .log-info { color: var(--light); }
+  .rembg-note { background: rgba(200,169,79,0.08); border: 1px solid rgba(200,169,79,0.3); border-radius: 4px; padding: 10px 14px; font-size: 11px; color: var(--gold); line-height: 1.6; margin-top: 8px; }
+  .divider { height: 1px; background: #222; }
+  .btn-rembg { background: transparent; border: 1px solid #444; color: var(--light); font-size: 11px; padding: 8px 12px; border-radius: 4px; cursor: pointer; width: 100%; margin-top: 8px; transition: all 0.2s; font-family: 'Noto Sans JP', sans-serif; }
+  .btn-rembg:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+  .btn-rembg:disabled { opacity: 0.35; cursor: not-allowed; }
+  .rotate-hint { display: flex; justify-content: space-between; font-size: 10px; color: #444; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">BODYMAKER</div>
+  <h1>OEM グローブ 提案資料 自動生成</h1>
+  <span>SALES TOOL v2.0 — PDF出力</span>
+</header>
+
+<div class="container">
+  <div class="panel">
+
+    <!-- 01 -->
+    <div>
+      <div class="section-label">01 — ジム情報</div>
+      <div class="field-group">
+        <label>ジム名</label>
+        <input type="text" id="gymName" placeholder="例：SAKURA BOXING GYM" />
+      </div>
+    </div>
+
+    <!-- 02 ロゴ -->
+    <div>
+      <div class="section-label">02 — ジムロゴ</div>
+      <div class="drop-zone" id="logoDropZone">
+        <input type="file" id="logoInput" accept="image/*" />
+        <div class="drop-icon">⬆</div>
+        <div class="drop-text">ロゴ画像をドロップ or クリック</div>
+        <div class="drop-sub">PNG（透過済み）推奨 / JPGも可</div>
+      </div>
+      <button class="btn-rembg" id="btnRembg" disabled>🤖 AIで背景を透明化する</button>
+      <div class="rembg-note">💡 アップロード後にAIボタンで背景を自動削除できます（JPG・背景付きPNG対応）</div>
+    </div>
+
+    <!-- 03 グローブ -->
+    <div>
+      <div class="section-label">03 — グローブ素材画像</div>
+      <div class="glove-uploads">
+        <div class="glove-upload-row">
+          <div class="glove-color-dot" style="background:#1a1a1a;border:1px solid #444"></div>
+          <div class="glove-label">黒</div>
+          <div class="glove-drop" id="gloveBlackDrop">
+            <input type="file" id="gloveBlack" accept="image/*" /><span>クリックして選択</span>
+          </div>
+        </div>
+        <div class="glove-upload-row">
+          <div class="glove-color-dot" style="background:#e8e8e8;border:1px solid #555"></div>
+          <div class="glove-label">白</div>
+          <div class="glove-drop" id="gloveWhiteDrop">
+            <input type="file" id="gloveWhite" accept="image/*" /><span>クリックして選択</span>
+          </div>
+        </div>
+        <div class="glove-upload-row">
+          <div class="glove-color-dot" style="background:#2566b2"></div>
+          <div class="glove-label">カラー</div>
+          <div class="glove-drop" id="gloveColorDrop">
+            <input type="file" id="gloveColor" accept="image/*" /><span>クリックして選択</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 04 配置設定 -->
+    <div>
+      <div class="section-label">04 — ロゴ配置設定</div>
+
+      <div class="slider-block">
+        <div class="slider-label"><span>不透明度</span><span id="opacityVal">85%</span></div>
+        <div class="slider-wrap"><input type="range" id="logoOpacity" min="20" max="100" value="85" /></div>
+      </div>
+
+      <div class="slider-block">
+        <div class="slider-label"><span>ロゴサイズ</span><span id="sizeVal">40%</span></div>
+        <div class="slider-wrap"><input type="range" id="logoSize" min="15" max="75" value="40" /></div>
+      </div>
+
+      <!-- ★ 傾き -->
+      <div class="slider-block">
+        <div class="slider-label"><span>傾き（回転）</span><span id="rotateVal">0°</span></div>
+        <div class="slider-wrap"><input type="range" id="logoRotate" min="-45" max="45" value="0" /></div>
+        <div class="rotate-hint"><span>← 左 -45°</span><span>右 +45° →</span></div>
+      </div>
+
+      <div>
+        <div class="slider-label" style="margin-bottom:8px;"><span>配置位置</span><button id="btnResetPos" style="background:transparent;border:1px solid #333;color:#666;font-size:10px;padding:2px 8px;border-radius:3px;cursor:pointer;">リセット</button></div>
+
+        <div class="slider-block" style="margin-bottom:10px;">
+          <div class="slider-label"><span>← 左右 →</span><span id="posXVal">0</span></div>
+          <div class="slider-wrap"><input type="range" id="logoPosX" min="-100" max="100" value="0" step="1" /></div>
+        </div>
+
+        <div class="slider-block" style="margin-bottom:0;">
+          <div class="slider-label"><span>↑ 上下 ↓</span><span id="posYVal">0</span></div>
+          <div class="slider-wrap"><input type="range" id="logoPosY" min="-100" max="100" value="0" step="1" /></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:auto;padding-top:8px;">
+      <div class="divider" style="margin-bottom:16px;"></div>
+      <button class="btn-generate" id="generateBtn" disabled>
+        <span class="idle">⚡ PDF を生成する</span>
+        <span class="loading">⏳ 生成中...</span>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- RIGHT -->
+  <div class="preview-area">
+    <div class="preview-header">
+      <div class="preview-title">プレビュー</div>
+      <div class="preview-note">実際のPPTXは16:9フルサイズで出力されます</div>
+    </div>
+    <div class="slide-canvas-wrap">
+      <canvas id="previewCanvas"></canvas>
+    </div>
+    <div class="log-area" id="logArea">
+      <div class="log-entry"><span class="log-time">--:--</span><span class="log-info">ジム情報とロゴ・グローブ画像を設定してください</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const state = {
+  gymName: '',
+  logoDataUrl: null,
+  logoOriginalDataUrl: null,
+  gloves: { black: null, white: null, color: null },
+  opacity: 0.85,
+  logoSize: 0.40,
+  logoPosX: 0,   // -100〜100、0=甲の中心
+  logoPosY: 0,   // -100〜100、0=甲の中心
+  logoRotateDeg: 0,
+};
+
+function log(msg, type='info') {
+  const area = document.getElementById('logArea');
+  const now = new Date();
+  const t = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+  const el = document.createElement('div');
+  el.className = 'log-entry';
+  el.innerHTML = `<span class="log-time">${t}</span><span class="log-${type}">${msg}</span>`;
+  area.appendChild(el);
+  area.scrollTop = area.scrollHeight;
+}
+
+function readFileAsDataURL(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = e => res(e.target.result);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+function loadImage(src) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => res(img);
+    img.onerror = rej;
+    img.src = src;
+  });
+}
+
+// ── AI背景削除 ──
+// Claudeに画像を送り背景色・許容値を分析してもらってからCanvas処理
+async function removeBackgroundAI(dataUrl) {
+  const btn = document.getElementById('btnRembg');
+  btn.disabled = true;
+  btn.textContent = '⏳ AI分析中...';
+  log('AIが背景色を分析中...', 'info');
+
+  let params = { bgSamples: [], tolerance: 35 };
+
+  try {
+    const base64 = dataUrl.split(',')[1];
+    const mediaType = dataUrl.match(/data:([^;]+);/)[1];
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } },
+            { type: 'text', text: `This is a logo image. I need to remove its background in a Canvas-based tool.
+
+Please analyze and respond ONLY with valid JSON (no markdown fences, no explanation):
+{
+  "bgType": "white" | "black" | "colored" | "transparent" | "gradient",
+  "bgColorSamples": [[R,G,B], [R,G,B]],
+  "tolerance": <integer 15-60>,
+  "notes": "<short Japanese note>"
+}
+
+bgColorSamples: list 2-4 representative RGB values of the background (check corners and edges).
+tolerance: how much color variance to allow when removing (lower = tighter, higher = broader).` }
+          ]
+        }]
+      })
+    });
+
+    const data = await res.json();
+    const text = (data.content || []).map(c => c.text || '').join('');
+    const clean = text.replace(/```[a-z]*|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    params.bgSamples = parsed.bgColorSamples || [];
+    params.tolerance = parsed.tolerance || 35;
+    log(`背景分析完了 — ${parsed.notes || ''} / 許容値:${params.tolerance}`, 'info');
+
+  } catch(e) {
+    log(`AI分析失敗（フォールバック使用）: ${e.message}`, 'err');
+    // コーナーサンプリングでフォールバック
+    params.bgSamples = [];
+    params.tolerance = 35;
+  }
+
+  btn.textContent = '⏳ 背景削除中...';
+  log('背景削除処理を実行中...', 'info');
+
+  try {
+    const result = await canvasRemoveBg(dataUrl, params);
+    state.logoDataUrl = result;
+    updateLogoZone(result);
+    log('✅ 背景透明化完了', 'ok');
+    renderPreview();
+  } catch(e) {
+    log(`処理エラー: ${e.message}`, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🤖 AIで背景を透明化する';
+  }
+}
+
+// Canvas背景削除（AI分析結果を使用）
+async function canvasRemoveBg(dataUrl, params) {
+  const img = await loadImage(dataUrl);
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+
+  const id = ctx.getImageData(0, 0, c.width, c.height);
+  const d = id.data;
+  const W = c.width, H = c.height;
+  const tol = params.tolerance;
+
+  // AI提供サンプル + コーナーサンプリングをマージ
+  const cornerSamples = [[0,0],[W-1,0],[0,H-1],[W-1,H-1],[Math.floor(W/2),0],[0,Math.floor(H/2)]].map(([x,y]) => {
+    const i = (y*W+x)*4;
+    return [d[i], d[i+1], d[i+2]];
+  });
+  const allSamples = [...(params.bgSamples || []), ...cornerSamples];
+
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i+1], b = d[i+2];
+    let minDist = Infinity;
+    for (const [br,bg,bb] of allSamples) {
+      const dist = Math.sqrt((r-br)**2 + (g-bg)**2 + (b-bb)**2);
+      if (dist < minDist) minDist = dist;
+    }
+    if (minDist < tol) {
+      // ソフトエッジ：距離に応じてα値を調整
+      const alpha = Math.round((minDist / tol) * 180);
+      d[i+3] = Math.min(d[i+3], alpha);
+    }
+  }
+
+  ctx.putImageData(id, 0, 0);
+  return c.toDataURL('image/png');
+}
+
+function updateLogoZone(dataUrl) {
+  const zone = document.getElementById('logoDropZone');
+  zone.innerHTML = `
+    <img src="${dataUrl}" class="preview-thumb"
+      style="background:repeating-conic-gradient(#333 0% 25%,#222 0% 50%) 0 0/12px 12px;padding:4px;border-radius:4px;" />
+    <div class="drop-text" style="font-size:10px;color:#4a9;">✓ ロゴ設定済み（市松 = 透明）</div>
+    <input type="file" id="logoInput" accept="image/*" />
+  `;
+  bindLogoInput();
+}
+
+// ── ロゴを回転してCanvas描画 ──
+function drawRotatedLogo(ctx, logo, cx, cy, w, h, deg, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(cx, cy);
+  ctx.rotate(deg * Math.PI / 180);
+  ctx.drawImage(logo, -w/2, -h/2, w, h);
+  ctx.restore();
+}
+
+// ── プレビュー描画 ──
+async function renderPreview() {
+  const canvas = document.getElementById('previewCanvas');
+  const cw = canvas.parentElement.clientWidth;
+  const ch = Math.round(cw * 9/16);
+  canvas.width = cw; canvas.height = ch;
+
+  const loaded = ['black','white','color'].filter(k => state.gloves[k]);
+  if (!loaded.length) {
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'white'; ctx.fillRect(0, 0, cw, ch);
+    ctx.fillStyle = '#bbb';
+    ctx.font = `${cw*0.018}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText('グローブ画像をアップロードしてください', cw/2, ch/2);
+    return;
+  }
+
+  await renderToCanvas(canvas);
+}
+
+// ── PDF生成（Canvas → jsPDF）──
+// プレビューと同じrenderPreview()を高解像度Canvasで実行してPDFに貼り付ける
+async function generatePDF() {
+  const loaded = ['black','white','color'].filter(k => state.gloves[k]);
+  if (!loaded.length) { log('グローブ画像が未設定', 'err'); return; }
+
+  const btn = document.getElementById('generateBtn');
+  btn.classList.add('generating'); btn.disabled = true;
+  log('PDF生成開始...', 'info');
+
+  try {
+    // 高解像度Canvas（A4横 / 16:9 相当）
+    const PX_W = 2560;
+    const PX_H = Math.round(PX_W * 9 / 16); // 1440px
+
+    const canvas = document.createElement('canvas');
+    canvas.width = PX_W;
+    canvas.height = PX_H;
+
+    // renderPreview と同じ描画ロジックをこのcanvasに適用
+    await renderToCanvas(canvas);
+    log('Canvas描画完了', 'info');
+
+    // jsPDF で A4横サイズのPDFに画像として埋め込む
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    // A4横: 297mm × 210mm
+    const pdfW = 297, pdfH = 210;
+
+    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+    pdf.addImage(imgData, 'JPEG', 0, 0, pdfW, pdfH);
+
+    const gymName = state.gymName || 'gym';
+    const fn = `BODYMAKER_OEM_${gymName.replace(/\s+/g, '_')}_提案.pdf`;
+    log(`ファイル出力中: ${fn}`, 'info');
+    pdf.save(fn);
+    log(`✅ 完成！ ${fn}`, 'ok');
+
+  } catch(e) {
+    log(`エラー: ${e.message}`, 'err');
+    console.error(e);
+  } finally {
+    btn.classList.remove('generating');
+    checkReady();
+  }
+}
+
+// Canvas描画ロジック（renderPreview と共通化）
+async function renderToCanvas(canvas) {
+  const W = canvas.width;
+  const H = canvas.height;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, W, H);
+
+  const keys = ['black','white','color'];
+  const loaded = keys.filter(k => state.gloves[k]);
+  const count = loaded.length;
+  const colW = W / count;
+  const gloveAreaH = H * 0.72;
+  const gloveAreaY = H * 0.04;
+
+  for (let i = 0; i < count; i++) {
+    const img = await loadImage(state.gloves[loaded[i]]);
+    const sc = Math.min(colW * 0.85 / img.naturalWidth, gloveAreaH / img.naturalHeight);
+    const gW = img.naturalWidth * sc;
+    const gH = img.naturalHeight * sc;
+    const gX = colW * i + (colW - gW) / 2;
+    ctx.drawImage(img, gX, gloveAreaY, gW, gH);
+
+    if (state.logoDataUrl) {
+      const logo = await loadImage(state.logoDataUrl);
+      const maxLW = gW * state.logoSize * 1.8;
+      const maxLH = gH * state.logoSize;
+      const ls = Math.min(maxLW / logo.naturalWidth, maxLH / logo.naturalHeight);
+      const lW = logo.naturalWidth * ls;
+      const lH = logo.naturalHeight * ls;
+
+      const knuckleCX = gX + gW * 0.50;
+      const knuckleCY = gloveAreaY + gH * 0.27;
+      const rangeX = gW * 0.40;
+      const rangeY = gH * 0.40;
+      const cx = knuckleCX + (state.logoPosX / 100) * rangeX;
+      const cy = knuckleCY + (state.logoPosY / 100) * rangeY;
+
+      drawRotatedLogo(ctx, logo, cx, cy, lW, lH, state.logoRotateDeg, state.opacity);
+    }
+  }
+
+  // 下部区切り線
+  ctx.strokeStyle = '#dddddd'; ctx.lineWidth = Math.round(W * 0.0005);
+  ctx.beginPath(); ctx.moveTo(W*0.05, H*0.78); ctx.lineTo(W*0.35, H*0.78); ctx.stroke();
+
+  // イメージ テキスト
+  ctx.fillStyle = '#1a1a1a';
+  ctx.font = `bold ${Math.round(W*0.044)}px 'Noto Sans JP', sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.fillText('イメージ', W*0.05, H*0.88);
+
+  // 右下ロゴ
+  if (state.logoDataUrl) {
+    const logo = await loadImage(state.logoDataUrl);
+    const maxW = W*0.4, maxH = H*0.2;
+    const s = Math.min(maxW/logo.naturalWidth, maxH/logo.naturalHeight);
+    const lW = logo.naturalWidth*s, lH = logo.naturalHeight*s;
+    ctx.drawImage(logo, W*0.95 - lW, H*0.76, lW, lH);
+  } else if (state.gymName) {
+    ctx.fillStyle = '#333333';
+    ctx.font = `bold ${Math.round(W*0.038)}px 'Bebas Neue', sans-serif`;
+    ctx.textAlign = 'right';
+    ctx.fillText(state.gymName, W*0.95, H*0.9);
+  }
+}
+
+// ── イベント ──
+document.getElementById('gymName').addEventListener('input', e => {
+  state.gymName = e.target.value; renderPreview();
+});
+
+function bindLogoInput() {
+  const inp = document.getElementById('logoInput');
+  if (!inp) return;
+  inp.addEventListener('change', async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    log(`ロゴ読み込み: ${file.name}`, 'info');
+    const url = await readFileAsDataURL(file);
+    state.logoOriginalDataUrl = url;
+    state.logoDataUrl = url;
+    updateLogoZone(url);
+    document.getElementById('btnRembg').disabled = false;
+    log('ロゴ設定完了 — 背景が残る場合は「AI背景透明化」を押してください', 'ok');
+    checkReady(); renderPreview();
+  });
+}
+bindLogoInput();
+
+document.getElementById('btnRembg').addEventListener('click', async () => {
+  const src = state.logoOriginalDataUrl || state.logoDataUrl;
+  if (!src) { log('先にロゴをアップロードしてください', 'err'); return; }
+  await removeBackgroundAI(src);
+});
+
+function bindGlove(color) {
+  const inp = document.getElementById(`glove${color}`);
+  if (!inp) return;
+  inp.addEventListener('change', async e => {
+    const file = e.target.files[0]; if (!file) return;
+    const url = await readFileAsDataURL(file);
+    state.gloves[color.toLowerCase()] = url;
+    const drop = document.getElementById(`glove${color}Drop`);
+    drop.classList.add('loaded');
+    drop.innerHTML = `<img src="${url}" class="loaded-thumb" /><span style="font-size:11px;color:#4a9;">✓ ${file.name}</span><input type="file" id="glove${color}" accept="image/*" />`;
+    bindGlove(color);
+    log(`グローブ（${color.toLowerCase()}）設定完了`, 'ok');
+    checkReady(); renderPreview();
+  });
+}
+['Black','White','Color'].forEach(bindGlove);
+
+document.getElementById('logoOpacity').addEventListener('input', e => {
+  state.opacity = e.target.value/100;
+  document.getElementById('opacityVal').textContent = e.target.value+'%';
+  renderPreview();
+});
+document.getElementById('logoSize').addEventListener('input', e => {
+  state.logoSize = e.target.value/100;
+  document.getElementById('sizeVal').textContent = e.target.value+'%';
+  renderPreview();
+});
+// ★ 傾き
+document.getElementById('logoRotate').addEventListener('input', e => {
+  state.logoRotateDeg = parseInt(e.target.value);
+  document.getElementById('rotateVal').textContent = e.target.value+'°';
+  renderPreview();
+});
+
+document.getElementById('logoPosX').addEventListener('input', e => {
+  state.logoPosX = parseInt(e.target.value);
+  document.getElementById('posXVal').textContent = e.target.value;
+  renderPreview();
+});
+document.getElementById('logoPosY').addEventListener('input', e => {
+  state.logoPosY = parseInt(e.target.value);
+  document.getElementById('posYVal').textContent = e.target.value;
+  renderPreview();
+});
+document.getElementById('btnResetPos').addEventListener('click', () => {
+  state.logoPosX = 0; state.logoPosY = 0;
+  document.getElementById('logoPosX').value = 0;
+  document.getElementById('logoPosY').value = 0;
+  document.getElementById('posXVal').textContent = '0';
+  document.getElementById('posYVal').textContent = '0';
+  renderPreview();
+});
+
+document.getElementById('generateBtn').addEventListener('click', generatePDF);
+
+function checkReady() {
+  document.getElementById('generateBtn').disabled = !Object.values(state.gloves).some(v=>v);
+}
+
+const lz = document.getElementById('logoDropZone');
+lz.addEventListener('dragover', e => { e.preventDefault(); lz.classList.add('drag-over'); });
+lz.addEventListener('dragleave', () => lz.classList.remove('drag-over'));
+lz.addEventListener('drop', e => { e.preventDefault(); lz.classList.remove('drag-over'); });
+
+renderPreview();
+</script>
+</body>
+</html>
